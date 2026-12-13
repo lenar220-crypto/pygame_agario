@@ -1,18 +1,33 @@
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 import tkinter as tk
 
 import json
 
-colors = [
-    'Maroon', 'DarkRed', 'FireBrick', 'Red', 'Salmon', 'Tomato', 'Coral', 'OrangeRed', 'Chocolate', 'SandyBrown',
-    'DarkOrange', 'Orange', 'DarkGoldenrod', 'Goldenrod', 'Gold', 'Olive', 'Yellow', 'YellowGreen', 'GreenYellow',
-    'Chartreuse', 'LawnGreen', 'Green', 'Lime', 'SpringGreen', 'MediumSpringGreen', 'Turquoise',
-    'LightSeaGreen', 'MediumTurquoise', 'Teal', 'DarkCyan', 'Aqua', 'Cyan', 'DeepSkyBlue',
-    'DodgerBlue', 'RoyalBlue', 'Navy', 'DarkBlue', 'MediumBlue'
-]
+with open("colors.json", "r", encoding="utf-8") as file:
+    data = json.load(file)
+
+colors = []
+colors = data.get("colors", colors)
 
 color = ""
 name = ""
+sound = ""
+
+def sound_select():
+    global sound
+
+    root = tk.Tk()
+    root.withdraw()
+
+    root.attributes("-topmost", True)
+    #audio_types = [("аудио", "*.mp3 *.wav *.ogg")]
+
+    file_path = filedialog.askopenfilename(title="выбери звук")
+
+    root.destroy()
+
+    sound = file_path.title()
+
 def gui():
     root = tk.Tk()
     root.title = "menu"
@@ -54,13 +69,17 @@ def gui():
 
         info = {
             "color": color,
-            "name": name
+            "name": name,
+            "sound": sound
         }
 
         with open("info.json", "w", encoding="utf-8") as file:
             json.dump(info, file, indent=4, ensure_ascii=False)
 
+    sound_button = tk.Button(root, text="выбрать звук появления", command=sound_select)
+    sound_button.pack(pady=10)
+
     play_button = tk.Button(root, text="играть", command=play)
-    play_button.pack(pady=10)
+    play_button.pack(pady=5)
 
     root.mainloop()

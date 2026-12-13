@@ -1,14 +1,11 @@
 import registation
-
-import playsound3
-import threading
+import background
 
 import socket
 import pygame
 
 import math
 import json
-import time
 
 import os
 
@@ -20,6 +17,7 @@ life_time = 0
 
 color = ""
 name = ""
+sound_path = ""
 
 registation.gui()
 
@@ -28,11 +26,11 @@ with open("info.json", "r", encoding="utf-8") as file:
 
 color = data.get("color", color)
 name = data.get("name", name)
+sound_path = data.get("sound", sound_path)
 
 os.remove("info.json")
-playsound3.playsound("sounds/start.mp3")
 
-fps = 30
+fps = 80
 screen_center = (width//2, height//2)
 
 mouse = pygame.mouse
@@ -45,6 +43,7 @@ con.connect(("localhost", 10000))
 con.send(f"nac:<{name},{color}>".encode())
 
 pygame.init()
+pygame.mixer.init()
 clock = pygame.time.Clock()
 
 fonts = [
@@ -55,20 +54,41 @@ fonts = [
 screen = pygame.display.set_mode((800, 600))
 pygame.display.set_caption("bugteries")
 
+grid = background.Grid("grey", screen)
+
 run = True
-def lifetime_timer():
-    global life_time
+timer = 0
+bg_color = "seashell4"
 
-    while run:
-        life_time += 1
-        time.sleep(1)
+def play_sound(path):
+    try:
+        sound = pygame.mixer.Sound(path)
+        sound.play()
 
-def walk_sound():
-    playsound3.playsound("sounds/walk.wav")
+    except:
+        pass
 
 def find_plrs():
     if msg[0:13] == "visible_plrs<":
         start_index = 13
+
+        for index, char in enumerate(msg):
+            if char == ">":
+                total = msg[start_index:index]
+                return total
+
+def find_bg():
+    if msg[0:8] == "bgcolor<":
+        start_index = 8
+
+        for index, char in enumerate(msg):
+            if char == ">":
+                total = msg[start_index:index]
+                return total
+
+def find_pos():
+    if msg[0:4] == "pos<":
+        start_index = 4
 
         for index, char in enumerate(msg):
             if char == ">":
@@ -102,13 +122,30 @@ def draw_plrs(total:str):
         part_size = size // 2
         screen.blit(text_surface, (x + part_size, y + part_size))
 
-threading.Thread(target=lifetime_timer, daemon=True).start()
+play_sound(sound_path)
 
 while run:
     clock.tick(fps)
     pygame.display.flip()
+    timer += 1
 
-    screen.fill((150, 150, 150))
+    if timer%100 == 0: life_time += 1
+
+    screen.fill(bg_color)
+
+    msg = con.recv(2048).decode()
+    print("сообщение от сервера:", msg)
+
+    plr_pos = find_pos()
+    if plr_pos:
+
+        print(":", plr_pos)
+        parts = plr_pos.split(",")
+        print(":", parts, "\n")
+
+        grid.update(int(parts[0]), int(parts[1]))
+
+    grid.draw()
     pygame.draw.circle(screen, color, screen_center, ball_raduis)
 
     for event in pygame.event.get():
@@ -132,13 +169,12 @@ while run:
             con.send(f"<{pos[0]},{pos[1]}>".encode())
             old_pos = pos
 
-            threading.Thread(target=walk_sound, daemon=True).start()
-
-    msg = con.recv(2048).decode()
-    #print("сообщение от сервера:", msg)
-
     total = find_plrs()
     if total: draw_plrs(total)
+
+    pre_bg_color = find_bg()
+    if pre_bg_color:
+        bg_color = pre_bg_color
 
     text_surface = fonts[1].render(f"life time: {life_time}", True, (255, 255, 255))
     screen.blit(text_surface, (0, 0))
